@@ -41,8 +41,14 @@ Deno.serve(async (req) => {
     }
 
     // ── Parse request ──
-    const { image, categoryList } = await req.json();
+    const { image, categoryList, mode } = await req.json();
     if (!image) return json({ error: "Missing image data." }, 400);
+
+    // Quick check used only for sideways photos: the app turns a small copy a quarter turn
+    // and asks whether it is now upright or upside down.
+    const orientationOnly = mode === "orientation";
+    const orientationPrompt = `This is a photo of a resource flyer. Return ONLY a valid JSON object (no markdown, no backticks):
+{"name": "Organization or program name", "orientation": "upright" if the flyer's text reads normally, "upside_down" if the photo is upside down, or "sideways" if lines of text run up or down the page}`;
 
     const prompt = `You are a case manager assistant. Analyze this resource flyer and extract key info.
 
@@ -51,6 +57,7 @@ EXCEPTION: "category" must always be one of the English category IDs listed belo
 
 Return ONLY a valid JSON object (no markdown, no backticks):
 {
+  "photo_orientation": "Look at the flyer's biggest headline in this photo. \"upright\" if it reads left to right across the photo, \"sideways\" if it runs up or down the photo (you would have to tilt your head to read it), \"upside_down\" if it is upside down",
   "name": "Organization or program name — in the flyer's language",
   "category": one of [${categoryList || ""}],
   "summary": "2-3 sentence summary — in the flyer's language",
@@ -77,12 +84,12 @@ Return ONLY a valid JSON object (no markdown, no backticks):
       },
       body: JSON.stringify({
         model: "claude-haiku-4-5",
-        max_tokens: 1200,
+        max_tokens: orientationOnly ? 100 : 1200,
         messages: [{
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
-            { type: "text", text: prompt },
+            { type: "text", text: orientationOnly ? orientationPrompt : prompt },
           ],
         }],
       }),

@@ -1051,33 +1051,153 @@ function handleDrop(e) { e.preventDefault(); document.getElementById('dropzone')
 // Convert any image (including iPhone HEIC) to a JPEG blob + base64.
 // We use the SAME jpeg blob for both the Supabase Storage upload AND the API call,
 // so both always succeed regardless of original file format.
-async function toJpegBlobAndBase64(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
+// Convert any photo (HEIC included) to JPEG, optionally turn it (degrees clockwise),
+// and clean it up. Returns the JPEG blob, its base64 and the canvas (so it can be turned later).
+async function toJpegBlobAndBase64(file, rotate = 0) {
+  const img = await new Promise((resolve, reject) => {
+    const im = new Image();
     const url = URL.createObjectURL(file);
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      // Cap at 2048px on longest side to keep payload reasonable
-      const max = 2048;
-      let w = img.naturalWidth, h = img.naturalHeight;
-      if (w > max || h > max) {
-        if (w > h) { h = Math.round(h * max / w); w = max; }
-        else       { w = Math.round(w * max / h); h = max; }
-      }
-      canvas.width = w; canvas.height = h;
-      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      canvas.toBlob(blob => {
-        if (!blob) { reject(new Error('Canvas conversion failed')); return; }
-        const reader = new FileReader();
-        reader.onload = () => resolve({ blob, base64: reader.result.split(',')[1] });
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      }, 'image/jpeg', 0.92);
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image — try a different photo')); };
-    img.src = url;
+    im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+    im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not load image — try a different photo')); };
+    im.src = url;
   });
+  // Cap at 2048px on longest side to keep payload reasonable
+  const max = 2048;
+  let w = img.naturalWidth, h = img.naturalHeight;
+  if (w > max || h > max) {
+    if (w > h) { h = Math.round(h * max / w); w = max; }
+    else       { w = Math.round(w * max / h); h = max; }
+  }
+  const canvas = drawTurned(img, w, h, rotate);
+  try { enhanceCanvas(canvas); } catch (e) { console.warn('Photo cleanup skipped:', e); } // never block a scan
+  const blob = await canvasToJpeg(canvas);
+  return { blob, base64: await blobToBase64(blob), canvas };
+}
+
+// Draw an image (w x h) onto a new canvas, turned 0/90/180/270 degrees clockwise
+function drawTurned(src, w, h, rotate) {
+  const r = ((rotate % 360) + 360) % 360;
+  const canvas = document.createElement('canvas');
+  canvas.width  = (r === 90 || r === 270) ? h : w;
+  canvas.height = (r === 90 || r === 270) ? w : h;
+  const ctx = canvas.getContext('2d');
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(r * Math.PI / 180);
+  ctx.drawImage(src, -w / 2, -h / 2, w, h);
+  return canvas;
+}
+
+function canvasToJpeg(canvas, quality = 0.92) {
+  return new Promise((resolve, reject) => canvas.toBlob(bl => bl ? resolve(bl) : reject(new Error('Canvas conversion failed')), 'image/jpeg', quality));
+}
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+// How many degrees (clockwise) to turn the photo so its text is upright.
+// The main scan already says whether the photo is upright, sideways or upside down (no extra cost).
+// The AI is reliable about "sideways" but not about which way, so for a sideways photo we turn a
+// small copy a quarter turn and ask one quick question: upright or upside down? (~1 cent per 10 sideways flyers)
+// Any doubt or error: leave the photo as it is.
+async function uprightTurnFor(orientation, canvas) {
+  const o = String(orientation || '').toLowerCase();
+  if (o === 'upside_down') return 180;
+  if (o !== 'sideways') return 0;
+  try {
+    const setText = t => { const el = document.querySelector('#dz-scanning .scanning-text'); if (el) el.textContent = t; };
+    setText('Turning the photo upright...');
+    const k = Math.min(1, 1000 / Math.max(canvas.width, canvas.height));
+    const small = drawTurned(canvas, Math.round(canvas.width * k), Math.round(canvas.height * k), 90);
+    const { data, error } = await sb.functions.invoke('scan-flyer', {
+      body: { image: await blobToBase64(await canvasToJpeg(small, 0.85)), mode: 'orientation' }
+    });
+    if (error || !data || data.error) return 0;
+    const ans = JSON.parse(String(data.text || '').replace(/```json|```/gi, '').trim());
+    const a = String(ans.orientation || '').toLowerCase();
+    return a === 'upright' ? 90 : a === 'upside_down' ? 270 : 0;
+  } catch (e) {
+    console.warn('Orientation check skipped:', e);
+    return 0;
+  }
+}
+
+// ── PHOTO CLEANUP (free, runs on the device, no AI) ──
+// Gray or tinted photos (especially photos of a computer screen) get a white background and
+// darker text; the screen's pixel grid is softened, then edges are sharpened again.
+function enhanceCanvas(canvas) {
+  const w = canvas.width, h = canvas.height, n = w * h;
+  const ctx = canvas.getContext('2d');
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const d = imgData.data;
+
+  // 1. levels. Light, paper-like photos (white background: printed flyers, photos of a screen)
+  //    get per-channel white balance + darker text. Colorful or dark photos only get one gentle
+  //    stretch shared by all channels, so their real colors never shift.
+  const hist = [new Uint32Array(256), new Uint32Array(256), new Uint32Array(256)], histY = new Uint32Array(256);
+  for (let i = 0, q = 0; i < n; i++, q += 4) {
+    hist[0][d[q]]++; hist[1][d[q+1]]++; hist[2][d[q+2]]++;
+    histY[(0.299 * d[q] + 0.587 * d[q+1] + 0.114 * d[q+2]) | 0]++;
+  }
+  const pct = (hs, frac) => { const target = n * frac; let acc = 0; for (let v = 0; v < 256; v++) { acc += hs[v]; if (acc >= target) return v; } return 255; };
+  const paperLike = pct(histY, 0.5) > 150;
+  const makeLut = (bot, top, maxGain, gamma) => {
+    const gain = Math.min(255 / Math.max(top - bot, 1), maxGain);
+    const t = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) { const x = Math.min(Math.max((v - bot) * gain, 0), 255) / 255; t[v] = Math.round(255 * Math.pow(x, gamma)); }
+    return t;
+  };
+  let lut;
+  if (paperLike) {
+    const lo = hist.map(hs => pct(hs, 0.01)), hi = hist.map(hs => pct(hs, 0.98));
+    const hiMax = Math.max(hi[0], hi[1], hi[2]);
+    lut = [0, 1, 2].map(c => {
+      const top = Math.max(hi[c], hiMax * 0.85);          // channels stay within ~18% of each other
+      const bot = Math.max(0, Math.min(lo[c], top - 64));
+      return makeLut(bot, top, 1.8, 1.1);                  // slightly darker midtones: text reads heavier
+    });
+  } else {
+    const one = makeLut(pct(histY, 0.01), Math.max(pct(histY, 0.99), pct(histY, 0.01) + 64), 1.4, 1.0);
+    lut = [one, one, one];
+  }
+
+  // 2. brightness only: soften the screen grid, then sharpen (unsharp mask)
+  const Y = new Float32Array(n), S = new Float32Array(n), W = new Float32Array(n), T = new Float32Array(n);
+  for (let i = 0, q = 0; i < n; i++, q += 4) {
+    const r = lut[0][d[q]], g = lut[1][d[q+1]], b = lut[2][d[q+2]];
+    d[q] = r; d[q+1] = g; d[q+2] = b;
+    Y[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+  blur5(Y, S, T, w, h);   // S = softened
+  blur5(S, W, T, w, h);   // W = wider blur of S
+  blur5(W, W, T, w, h);
+  for (let i = 0, q = 0; i < n; i++, q += 4) {
+    const edge = S[i] - W[i];
+    const delta = (S[i] - Y[i]) + (Math.abs(edge) > 2 ? 1.5 * edge : 0);
+    d[q] += delta; d[q+1] += delta; d[q+2] += delta;      // Uint8ClampedArray clamps to 0-255
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+// 5-tap blur [1 4 6 4 1]/16, horizontal then vertical (src and dst may be the same array)
+function blur5(src, dst, tmp, w, h) {
+  for (let y = 0; y < h; y++) {
+    const o = y * w;
+    for (let x = 0; x < w; x++) {
+      const x0 = x > 1 ? x - 2 : 0, x1 = x > 0 ? x - 1 : 0, x3 = x < w - 1 ? x + 1 : w - 1, x4 = x < w - 2 ? x + 2 : w - 1;
+      tmp[o + x] = (src[o + x0] + 4 * src[o + x1] + 6 * src[o + x] + 4 * src[o + x3] + src[o + x4]) * 0.0625;
+    }
+  }
+  for (let y = 0; y < h; y++) {
+    const y0 = (y > 1 ? y - 2 : 0) * w, y1 = (y > 0 ? y - 1 : 0) * w, y3 = (y < h - 1 ? y + 1 : h - 1) * w, y4 = (y < h - 2 ? y + 2 : h - 1) * w, o = y * w;
+    for (let x = 0; x < w; x++) {
+      dst[o + x] = (tmp[y0 + x] + 4 * tmp[y1 + x] + 6 * tmp[o + x] + 4 * tmp[y3 + x] + tmp[y4 + x]) * 0.0625;
+    }
+  }
 }
 
 async function processImage(file) {
@@ -1101,11 +1221,8 @@ async function processImage(file) {
   document.getElementById('dropzone').style.cursor='default';
 
   try {
-    // Step 1: Convert to JPEG — fixes HEIC/unknown type errors on iPhone
-    const { blob: jpegBlob, base64 } = await toJpegBlobAndBase64(file);
-
-    // Step 2: Upload the JPEG blob to Supabase Storage (non-fatal if fails)
-    const imageUrl = await uploadFlyerImage(jpegBlob);
+    // Step 1: Convert to JPEG (fixes HEIC/unknown type errors on iPhone) and clean up the photo
+    const { blob: jpegBlob, base64, canvas } = await toJpegBlobAndBase64(file);
     const categoryList = CATEGORIES.map(c=>`"${c.id}" (${c.label})`).join(', ');
 
     // Step 3: Send the image to the scan-flyer Edge Function.
@@ -1120,6 +1237,16 @@ async function processImage(file) {
 
     const text = (fnData && fnData.text) || '';
     const parsed = JSON.parse(text.replace(/```json|```/gi,'').trim());
+
+    // Step 2: if the photo is sideways or upside down, turn it upright, then upload it (non-fatal if it fails).
+    // Extra pages of this flyer get the same turn.
+    stagingRotation = await uprightTurnFor(parsed.photo_orientation, canvas);
+    let uploadBlob = jpegBlob;
+    if (stagingRotation) {
+      try { uploadBlob = await canvasToJpeg(drawTurned(canvas, canvas.width, canvas.height, stagingRotation)); }
+      catch (e) { console.warn('Could not turn photo:', e); stagingRotation = 0; uploadBlob = jpegBlob; }
+    }
+    const imageUrl = await uploadFlyerImage(uploadBlob);
 
     const newResource = {
       name: parsed.name,
@@ -1158,6 +1285,8 @@ async function processImage(file) {
     document.getElementById('dz-idle').style.display='block';
     document.getElementById('dz-scanning').style.display='none';
     document.getElementById('dropzone').style.cursor='pointer';
+    const scanLabel = document.querySelector('#dz-scanning .scanning-text');
+    if (scanLabel) scanLabel.textContent = 'Reading flyer...';
   }
 }
 
@@ -1267,6 +1396,7 @@ async function commitResource(r) {
 // staff add the flyer's remaining pages, can remove a mis-scan, then explicitly
 // Save or Discard. Nothing touches the resources table until stagingSaveResource().
 let stagingActive = false;
+let stagingRotation = 0;   // degrees clockwise applied to page 1 of the current scan; extra pages match it
 let stagingBusy = false;
 // Shared hook for the edit-images slice: when set to a resource id, processImage
 // routes new photos to the Edit screen's add-page flow instead of a new scan.
@@ -1307,7 +1437,7 @@ async function stagingAddPage(file) {
   if (stagingBusy) return;
   setStagingBusy(true, 'Uploading page…');
   try {
-    const { blob: jpegBlob } = await toJpegBlobAndBase64(file);
+    const { blob: jpegBlob } = await toJpegBlobAndBase64(file, stagingRotation);
     const imageUrl = await uploadFlyerImage(jpegBlob);
     // Staging may have been torn down while the upload was in flight (nav-away) — don't orphan the page.
     if (!stagingActive || !pendingResource) { if (imageUrl) deleteFlyerImages([imageUrl]); return; }
