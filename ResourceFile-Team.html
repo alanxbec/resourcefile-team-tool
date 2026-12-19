@@ -17,7 +17,7 @@
   <link rel="apple-touch-icon" sizes="152x152" href="icon-152.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -34,15 +34,15 @@
       --surface:#ffffff;
       --border: #e2e6ed;
       --border-strong: #cdd4de;
-      --muted:  #6b7280;
+      --muted:  #5b6472;
       --text:   #111827;
       --text-2: #374151;
-      --serif:  'Fraunces', Georgia, serif;
+      --serif:  'Sora', system-ui, sans-serif; /* Fraunces retired 2026-12; alias kept so any stray reference resolves */
       --sans:   'Sora', system-ui, sans-serif;
-      --radius-sm: 10px;
-      --radius: 14px;
-      --radius-lg: 20px;
-      --shadow-xs: 0 1px 2px rgba(15,17,23,.05);
+      --radius-sm: 8px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow-xs: none;
       --shadow: 0 1px 2px rgba(15,17,23,.04), 0 3px 10px rgba(15,17,23,.06);
       --shadow-lg: 0 4px 12px rgba(15,17,23,.08), 0 16px 40px rgba(15,17,23,.16);
       --ring: 0 0 0 3px rgba(42,124,111,.14);
@@ -55,6 +55,8 @@
     html, body { height:100%; background:var(--bg); font-family:var(--sans); color:var(--text); overscroll-behavior:none; -webkit-font-smoothing:antialiased; }
     #app { display:flex; flex-direction:column; min-height:100vh; }
     ::selection { background:rgba(61,184,159,.28); }
+    :root { accent-color:var(--sage); }
+    input, textarea, select { caret-color:var(--sage); }
     button:focus-visible, a:focus-visible, [onclick]:focus-visible { outline:2px solid var(--sage); outline-offset:2px; }
 
     /* ── TOAST ── */
@@ -66,10 +68,10 @@
     }
 
     /* ── NOTIFICATION BANNER ── */
-    #notif-banner { display:none; background:var(--ink2); color:#fff; overflow:hidden; max-height:0; transition:max-height .4s ease; }
-    #notif-banner.show { display:block; max-height:300px; }
-    .notif-inner { padding:14px 18px; max-width:960px; margin:0 auto; }
-    .notif-title { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--sage-l); margin-bottom:8px; font-weight:700; }
+    #notif-banner { display:block; visibility:hidden; background:var(--ink2); color:#fff; overflow:hidden; max-height:0; transition:max-height .4s ease, visibility 0s linear .4s; }
+    #notif-banner.show { visibility:visible; max-height:60vh; transition:max-height .4s ease, visibility 0s; }
+    .notif-inner { padding:14px 18px; max-width:960px; margin:0 auto; max-height:60vh; overflow-y:auto; }
+    .notif-title { font-size:13px; color:var(--sage-l); margin-bottom:8px; font-weight:600; }
     .notif-items { display:flex; flex-direction:column; gap:6px; }
     .notif-item { font-size:13px; display:flex; align-items:center; gap:8px; }
     .notif-dot { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
@@ -81,8 +83,8 @@
     .header-inner { max-width:960px; margin:0 auto; padding:12px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
     .logo { display:flex; align-items:center; gap:10px; }
     .logo-badge { width:34px; height:34px; background:linear-gradient(135deg,var(--sage),var(--sage-l)); border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:17px; flex-shrink:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.18); }
-    .logo-title { color:#fff; font-size:16px; font-family:var(--serif); font-weight:600; letter-spacing:.01em; line-height:1.1; }
-    .logo-sub { color:#7c8594; font-size:10px; letter-spacing:.14em; text-transform:uppercase; margin-top:2px; }
+    .logo-title { color:#fff; font-size:16px; font-family:var(--sans); font-weight:700; letter-spacing:-.01em; line-height:1.15; }
+    .logo-sub { color:#8b93a3; font-size:11.5px; margin-top:1px; }
     nav { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
     .nav-btn { background:transparent; border:1px solid #2d3240; color:#9aa3b2; padding:7px 14px; border-radius:8px; cursor:pointer; font-size:12px; font-family:var(--sans); font-weight:600; transition:all .18s; letter-spacing:.01em; }
     .nav-btn.active { background:var(--sage); border-color:var(--sage); color:#fff; }
@@ -100,10 +102,10 @@
 
     /* ── SETUP ── */
     #view-setup { max-width:520px; margin:12px auto; }
-    .setup-card { background:var(--surface); border-radius:var(--radius-lg); padding:32px 28px; border:1px solid var(--border); box-shadow:var(--shadow); }
-    .setup-logo { font-family:var(--serif); font-size:26px; color:var(--ink); margin-bottom:6px; font-weight:600; letter-spacing:-.01em; }
+    .setup-card { background:var(--surface); border-radius:var(--radius-lg); padding:32px 28px; border:1px solid var(--border); }
+    .setup-logo { font-family:var(--sans); font-size:24px; color:var(--ink); margin-bottom:6px; font-weight:700; letter-spacing:-.02em; }
     .setup-sub { font-size:13.5px; color:var(--muted); line-height:1.6; margin-bottom:24px; }
-    .field-label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:6px; font-weight:700; }
+    .field-label { font-size:13px; color:var(--text-2); margin-bottom:6px; font-weight:600; }
     .field-input { width:100%; padding:12px 14px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); font-family:var(--sans); font-size:14px; background:#fafbfd; margin-bottom:14px; color:var(--text); transition:border-color .18s, box-shadow .18s, background .18s; }
     .field-input::placeholder { color:var(--muted); }
     .field-input:focus { outline:none; border-color:var(--sage); box-shadow:var(--ring); background:var(--surface); }
@@ -121,26 +123,70 @@
 
     /* ── SCANNER ── */
     #view-scanner { max-width:580px; margin:0 auto; }
-    .scan-title { font-family:var(--serif); font-size:28px; margin-bottom:6px; color:var(--ink); font-weight:600; font-style:italic; letter-spacing:-.01em; }
+    .scan-title { font-family:var(--sans); font-size:26px; margin-bottom:6px; color:var(--ink); font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .scan-sub { color:var(--muted); font-size:13.5px; line-height:1.6; margin-bottom:24px; max-width:52ch; }
     .dropzone {
-      border:2px dashed #bdd5d0; border-radius:var(--radius-lg); background:var(--surface);
-      padding:44px 20px 40px; text-align:center; cursor:pointer; transition:border-color .2s, background .2s, transform .2s; margin-bottom:32px;
-      box-shadow:var(--shadow-xs); position:relative; overflow:hidden;
+      border:1px solid #2f3546; border-radius:var(--radius-lg); background:var(--ink2); color:#e5e7eb;
+      padding:30px 22px 0; text-align:center; cursor:pointer; transition:border-color .2s, box-shadow .2s; margin-bottom:28px;
+      position:relative; overflow:hidden;
     }
-    .dropzone::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 0%, rgba(42,124,111,.05) 0%, transparent 65%); pointer-events:none; }
-    .dropzone.over { background:var(--sage-xl); border-color:var(--sage); border-style:solid; transform:scale(1.01); }
+    .dropzone.over { border-color:var(--sage-l); box-shadow:0 0 0 3px rgba(61,184,159,.35); }
     .dz-icon { font-size:44px; margin-bottom:12px; display:block; }
-    .dz-title { font-size:17px; font-weight:700; margin-bottom:6px; color:var(--ink); }
-    .dz-hint { color:var(--muted); font-size:13px; margin-bottom:20px; }
+    .dz-title { font-size:18px; font-weight:700; margin-bottom:4px; color:#fff; letter-spacing:-.01em; }
+    .dz-hint { color:#9aa3b2; font-size:13px; margin-bottom:18px; }
+    .dz-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+    .dz-actions .btn-primary { width:auto; padding:12px 22px; }
+    .dz-actions .btn-dark { padding:12px 22px; background:transparent; color:#e5e7eb; border:1px solid #3a4152; }
+    .dz-actions .btn-dark:hover { border-color:var(--sage-l); background:rgba(61,184,159,.08); }
+    .viewfinder { position:relative; width:128px; height:148px; margin:0 auto 18px; display:flex; align-items:center; justify-content:center; }
+    .vf { position:absolute; width:24px; height:24px; border:3px solid var(--sage-l); }
+    .vf.tl { top:0; left:0; border-right:none; border-bottom:none; border-top-left-radius:6px; }
+    .vf.tr { top:0; right:0; border-left:none; border-bottom:none; border-top-right-radius:6px; }
+    .vf.bl { bottom:0; left:0; border-right:none; border-top:none; border-bottom-left-radius:6px; }
+    .vf.br { bottom:0; right:0; border-left:none; border-top:none; border-bottom-right-radius:6px; }
+    .vf-flyer { width:88px; height:112px; display:block; transform:rotate(-3deg); }
+    .vf-beam { position:absolute; left:10px; right:10px; top:56%; height:2px; background:var(--sage-l); border-radius:2px; opacity:.9; }
+    .vf-beam::after { content:''; position:absolute; left:0; right:0; bottom:2px; height:26px; background:linear-gradient(to top, rgba(61,184,159,.22), transparent); }
+    #dz-scanning { padding:26px 0 34px; }
+    .dropzone .spinner { border-color:rgba(255,255,255,.14); border-top-color:var(--sage-l); }
+    .dropzone .scanning-text { color:#fff; }
+    .dropzone .scanning-sub { color:#9aa3b2; }
+    .scan-steps { list-style:none; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:26px -22px 0; border-top:1px solid #2f3546; text-align:left; cursor:default; }
+    .scan-steps li { padding:16px 16px 18px; display:flex; gap:10px; align-items:flex-start; }
+    .scan-steps li + li { border-left:1px solid #2f3546; }
+    .scan-step-n { width:22px; height:22px; border-radius:50%; background:rgba(61,184,159,.16); color:var(--sage-l); font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .scan-step-h { color:#fff; font-size:13px; font-weight:600; line-height:1.35; }
+    .scan-step-p { color:#9aa3b2; font-size:12px; line-height:1.45; margin-top:2px; }
+    @media (hover:none) { .dz-drag { display:none; } }
+    @media (max-width:380px) { .viewfinder { width:108px; height:124px; margin-bottom:14px; } .vf-flyer { width:72px; height:92px; } }
+    @media (max-width:560px) {
+      .dropzone { padding:26px 18px 0; }
+      .scan-steps { grid-template-columns:1fr; margin:24px -18px 0; }
+      .scan-steps li { padding:12px 18px; }
+      .scan-steps li + li { border-left:none; border-top:1px solid #2f3546; }
+    }
+    /* "Flyers to look for" — smallest categories, nudges what to scan next */
+    .needs { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:16px 16px 14px; margin-bottom:24px; }
+    .needs-title { font-size:15px; font-weight:700; color:var(--ink); }
+    .needs-sub { font-size:13px; color:var(--muted); line-height:1.5; margin:2px 0 12px; }
+    .needs-list { display:flex; flex-wrap:wrap; gap:8px; }
+    .need-chip { display:inline-flex; align-items:center; gap:8px; padding:6px 12px 6px 6px; border-radius:999px; font-family:var(--sans); font-size:13px; font-weight:600; color:var(--ink);
+      background:#fff; background:color-mix(in srgb, var(--cat) 9%, #fff); border:1px solid var(--border); border-color:color-mix(in srgb, var(--cat) 28%, #fff); }
+    button.need-chip { cursor:pointer; transition:background .15s; }
+    button.need-chip:hover { background:color-mix(in srgb, var(--cat) 16%, #fff); }
+    .need-ico { width:26px; height:26px; border-radius:50%; background:var(--cat); display:flex; align-items:center; justify-content:center; font-size:13px; flex-shrink:0; }
+    .need-n { color:var(--muted); font-weight:600; }
     .spinner { width:38px; height:38px; border:3px solid #d1ede9; border-top-color:var(--sage); border-radius:50%; animation:spin .75s linear infinite; margin:0 auto 16px; }
     @keyframes spin { to{transform:rotate(360deg)} }
     .scanning-text { font-size:16px; font-weight:700; margin-bottom:6px; color:var(--ink); }
     .scanning-sub { color:var(--muted); font-size:13px; }
-    .recent-label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:10px; font-weight:700; }
+    .recent-label { font-size:13px; color:var(--muted); margin-bottom:10px; font-weight:600; }
     .recent-list { display:flex; flex-direction:column; gap:8px; }
     .recent-card { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 16px; cursor:pointer; transition:box-shadow .18s, border-color .18s, transform .12s; box-shadow:var(--shadow-xs); }
     .recent-card:hover { box-shadow:var(--shadow); border-color:var(--border-strong); }
+    .recent-card[style*="--cat"] { background:color-mix(in srgb, var(--cat) 11%, #fff); border-color:color-mix(in srgb, var(--cat) 32%, #fff); }
+    .recent-card[style*="--cat"]:hover { border-color:color-mix(in srgb, var(--cat) 55%, #fff); }
+    .recent-card .expiry-none { background:rgba(255,255,255,.75); }
     .recent-card:active { transform:scale(.98); }
     .recent-dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
     .recent-info { flex:1; min-width:160px; }
@@ -153,21 +199,48 @@
     .expiry-warn    { background:#fef3c7; color:#92400e; }
     .expiry-expired { background:#fee2e2; color:#991b1b; }
     .expiry-none    { background:#eef0f4; color:#4b5563; }
+    .recent-card .expiry-badge, .card-footer .expiry-badge { display:block; max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .card-footer .expiry-badge { flex:0 1 auto; min-width:0; }
 
     /* ── LIBRARY ── */
     .lib-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-    .lib-title { font-family:var(--serif); font-size:28px; color:var(--ink); font-weight:600; font-style:italic; letter-spacing:-.01em; }
+    .lib-title { font-family:var(--sans); font-size:26px; color:var(--ink); font-weight:700; letter-spacing:-.02em; line-height:1.2; }
     .btn-dark { background:var(--ink); color:var(--sage-l); border:none; padding:9px 16px; border-radius:var(--radius-sm); font-family:var(--sans); font-size:12.5px; cursor:pointer; font-weight:700; letter-spacing:.02em; transition:background .18s; }
     .btn-dark:hover { background:var(--ink2); }
-    .lib-recent { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; margin-bottom:20px; }
-    .lib-recent-title { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:700; margin-bottom:6px; }
+    .lib-sub { font-size:13px; color:var(--muted); margin-top:2px; }
+    .lib-top { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:12px; margin-bottom:20px; }
+    #view-library.searching .lib-top { display:none; }
+    .lib-recent { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; min-width:0; }
+    .lib-upcoming { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; min-width:0; }
+    .upcoming-list { list-style:none; display:flex; flex-direction:column; gap:10px; margin-top:4px; }
+    .upcoming-list li { display:flex; align-items:center; gap:12px; cursor:pointer; min-width:0; }
+    .upcoming-list li:hover .up-name { color:var(--sage); }
+    .cal { width:42px; flex-shrink:0; border-radius:7px; overflow:hidden; border:1px solid var(--border-strong); text-align:center; background:#fff; }
+    .cal-m { display:block; background:var(--cat); color:#fff; font-size:10px; font-weight:700; letter-spacing:.06em; padding:2px 0; }
+    .cal-d { display:block; font-size:17px; font-weight:700; color:var(--ink); padding:2px 0 3px; line-height:1.1; }
+    .up-txt { min-width:0; display:flex; flex-direction:column; }
+    .up-name { font-size:14px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; transition:color .15s; }
+    .up-when { font-size:12.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .up-soon { color:#92400e; font-weight:600; }
+    /* Library top boxes match the dark scan panel */
+    .lib-top .lib-recent, .lib-top .lib-upcoming { background:var(--ink2); border-color:#2f3546; border-radius:var(--radius); padding:14px 18px; }
+    .lib-top .lib-recent-title { color:#fff; font-size:14px; margin-bottom:8px; }
+    .lib-top .lib-recent-list li { color:#d1d5db; }
+    .lib-top .lib-recent-list li:hover { color:var(--sage-l); }
+    .lib-top .lib-recent-list li::marker { color:#5b6472; }
+    .lib-top .up-name { color:#fff; }
+    .lib-top .upcoming-list li:hover .up-name { color:var(--sage-l); }
+    .lib-top .up-when { color:#9aa3b2; }
+    .lib-top .up-soon { color:#fbbf24; }
+    .lib-top .cal { border-color:#2f3546; }
+    .lib-recent-title { font-size:13px; color:var(--muted); font-weight:600; margin-bottom:4px; }
     .lib-recent-list { margin:0; padding:0; list-style:disc inside; }
     .lib-recent-list li { font-size:13.5px; color:var(--text-2); line-height:1.7; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
     .lib-recent-list li:hover { color:var(--ink); }
     .lib-recent-list li::marker { color:var(--muted); }
     .empty-state { text-align:center; padding:64px 0 72px; }
-    .empty-icon { width:76px; height:76px; margin:0 auto 16px; background:var(--sage-xl); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:34px; }
-    .empty-title { font-size:20px; font-weight:600; margin-bottom:6px; font-family:var(--serif); font-style:italic; color:var(--ink); }
+    .empty-icon { margin:0 auto 12px; font-size:36px; line-height:1; }
+    .empty-title { font-size:18px; font-weight:700; margin-bottom:6px; font-family:var(--sans); letter-spacing:-.01em; color:var(--ink); }
     .empty-text { color:var(--muted); margin-bottom:20px; font-size:13.5px; }
     /* ── SEARCH BAR ── */
     .search-wrap { position:relative; margin-bottom:16px; }
@@ -179,25 +252,43 @@
     .search-clear:hover { color:var(--text); background:#f1f3f6; }
 
     /* ── CATEGORY ACCORDION ── */
-    .cat-group { margin-bottom:12px; border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); box-shadow:var(--shadow-xs); background:var(--surface); }
-    .cat-group-header { display:flex; align-items:center; justify-content:space-between; padding:12px 16px; cursor:pointer; background:var(--surface); transition:background .15s; user-select:none; }
-    .cat-group-header:hover { background:#f7f9fb; }
-    .cat-group-header-left { display:flex; align-items:center; gap:10px; }
+    /* Category tiles: closed = colored tile in a grid; open = full-width row with its cards */
+    #accordion-container { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+    @media (min-width:640px) { #accordion-container { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+    @media (min-width:900px) { #accordion-container { grid-template-columns:repeat(4, minmax(0,1fr)); } }
+    .cat-group { border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); border-color:color-mix(in srgb, var(--cat, #5D6570) 34%, #fff);
+      background:var(--surface); background:color-mix(in srgb, var(--cat, #5D6570) 12%, #fff); scroll-margin-top:76px; min-width:0; }
+    .cat-group.open { grid-column:1 / -1; background:var(--surface); }
+    .cat-group-header { display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between; padding:14px; cursor:pointer; background:transparent; transition:background .15s; user-select:none; position:relative; min-height:108px; height:100%; }
+    .cat-group-header:hover { background:color-mix(in srgb, var(--cat, #5D6570) 17%, #fff); }
+    .cat-group-header-left { display:flex; flex-direction:column; align-items:flex-start; gap:10px; min-width:0; }
     .cat-group-icon { font-size:20px; }
-    .cat-group-label { font-size:14px; font-weight:700; color:var(--text); }
-    .cat-group-count { font-size:12px; color:var(--muted); margin-left:2px; font-weight:600; }
-    .cat-group-chevron { font-size:11px; color:#9aa1ae; transition:transform .22s; }
+    .cat-group-label { font-size:14px; font-weight:700; color:var(--text); line-height:1.3; padding-right:14px; }
+    .cat-group-count { font-size:12.5px; color:var(--muted); font-weight:600; margin-top:-6px; }
+    .cat-group-chevron { font-size:11px; color:#9aa1ae; transition:transform .22s; position:absolute; top:16px; right:14px; }
+    .cat-group.open .cat-group-header { flex-direction:row; align-items:center; min-height:0; height:auto; padding:12px 16px; }
+    .cat-group.open .cat-group-header-left { flex-direction:row; align-items:center; }
+    .cat-group.open .cat-group-count { margin-top:0; }
+    .cat-group.open .cat-group-chevron { position:static; }
+    .cat-group.open .cat-group-header:hover { background:#f7f9fb; }
+    .cat-group.open .cat-group-grid { background:var(--surface); }
+    .cat-group-grid .resource-card { background:color-mix(in srgb, var(--cat, #5D6570) 11%, #fff); border-color:color-mix(in srgb, var(--cat, #5D6570) 32%, #fff); }
+    .cat-group-grid .resource-card:hover { border-color:color-mix(in srgb, var(--cat, #5D6570) 55%, #fff); }
+    .cat-group-grid .card-footer { border-top-color:color-mix(in srgb, var(--cat, #5D6570) 22%, #fff); }
+    .cat-group-grid .expiry-none { background:rgba(255,255,255,.75); }
+    .cat-group-grid .card-top { display:none; } /* the group header already names the category; search results keep the band */
+    .cat-group-header:focus-visible { outline:2px solid var(--sage); outline-offset:-2px; }
     .cat-group.open .cat-group-chevron { transform:rotate(180deg); }
     .cat-group-body { display:none; border-top:1px solid var(--border); }
     .cat-group.open .cat-group-body { display:block; }
     .cat-group-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; padding:12px; background:var(--bg); }
     .resource-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
     .resource-card { background:var(--surface); border-radius:var(--radius); overflow:hidden; border:1px solid var(--border); cursor:pointer; display:flex; flex-direction:column; transition:box-shadow .2s, transform .15s, border-color .2s; box-shadow:var(--shadow-xs); }
-    .resource-card:hover { box-shadow:var(--shadow-lg); transform:translateY(-2px); border-color:var(--border-strong); }
+    .resource-card:hover { box-shadow:var(--shadow); border-color:var(--border-strong); }
     .resource-card:active { transform:scale(.98); }
     .card-top { padding:10px 16px; display:flex; align-items:center; gap:8px; color:#fff; }
     .card-icon { font-size:16px; }
-    .card-cat-label { font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; font-weight:700; }
+    .card-cat-label { font-size:12.5px; font-weight:600; }
     .card-body { padding:14px 16px 12px; flex:1; }
     .card-name { font-size:15px; font-weight:700; margin-bottom:6px; line-height:1.35; color:var(--ink); }
     .card-summary { font-size:12.5px; color:var(--muted); line-height:1.55; margin-bottom:10px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
@@ -215,15 +306,15 @@
     .btn-back:hover { color:var(--text); }
     .btn-delete { background:none; border:1px solid #f3b1b1; color:var(--red); cursor:pointer; font-size:12.5px; font-family:var(--sans); padding:7px 13px; border-radius:8px; font-weight:600; transition:all .18s; }
     .btn-delete:hover { background:#fee2e2; border-color:#fca5a5; }
-    .detail-header { padding:24px; border-radius:var(--radius); display:flex; align-items:center; gap:16px; color:#fff; margin-bottom:14px; position:relative; overflow:hidden; box-shadow:var(--shadow); }
-    .detail-header::after { content:''; position:absolute; bottom:-40px; right:-40px; width:160px; height:160px; border-radius:50%; background:rgba(255,255,255,.07); pointer-events:none; }
+    .detail-header { padding:24px; border-radius:var(--radius); display:flex; align-items:center; gap:16px; color:#fff; margin-bottom:14px; position:relative; overflow:hidden; }
     .detail-cat-icon { font-size:36px; position:relative; z-index:1; }
-    .detail-cat-label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; opacity:.85; margin-bottom:6px; font-weight:700; }
-    .detail-name { font-family:var(--serif); font-size:24px; line-height:1.2; font-weight:600; position:relative; z-index:1; letter-spacing:-.01em; text-wrap:balance; }
+    .detail-cat-label { font-size:13px; opacity:.9; margin-bottom:4px; font-weight:600; }
+    .detail-name { font-family:var(--sans); font-size:22px; line-height:1.25; font-weight:700; position:relative; z-index:1; letter-spacing:-.015em; text-wrap:balance; }
+    @media (max-width:400px) { .detail-name { font-size:19px; } }
     .detail-body { display:flex; flex-direction:column; gap:12px; }
     .detail-section { background:var(--surface); border-radius:var(--radius); padding:16px 18px; border:1px solid var(--border); box-shadow:var(--shadow-xs); }
     .detail-section:has(> .added-at) { background:transparent; border:none; box-shadow:none; padding:2px 2px 0; }
-    .section-title { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:10px; font-weight:700; }
+    .section-title { font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:600; }
     .detail-text { font-size:14px; line-height:1.7; color:var(--text-2); }
     .tag-list { display:flex; flex-wrap:wrap; gap:6px; }
     .tag { border:1px solid; border-radius:999px; padding:4px 12px; font-size:12px; background:transparent; font-family:var(--sans); font-weight:600; }
@@ -236,7 +327,7 @@
     .expiry-info { font-size:13px; color:var(--muted); }
 
     /* ── FLYER HERO ── */
-    .flyer-hero { position:relative; width:100%; border-radius:var(--radius); overflow:hidden; cursor:pointer; margin-bottom:14px; background:#e9ecf1; box-shadow:var(--shadow); }
+    .flyer-hero { position:relative; width:100%; border-radius:var(--radius); overflow:hidden; cursor:pointer; margin-bottom:14px; background:#e9ecf1; border:1px solid var(--border); }
     .flyer-hero img { width:100%; display:block; max-height:480px; object-fit:contain; background:#f3f4f6; }
     .flyer-hero-tap { position:absolute; bottom:12px; right:12px; background:rgba(15,17,23,.65); color:#fff; font-size:11.5px; font-weight:600; padding:6px 12px; border-radius:999px; letter-spacing:.02em; pointer-events:none; backdrop-filter:blur(4px); }
     .flyer-hero:active { opacity:.92; }
@@ -253,7 +344,7 @@
     .btn-edit { background:none; border:1px solid var(--sage); color:var(--sage); cursor:pointer; font-size:12.5px; font-family:var(--sans); padding:7px 13px; border-radius:8px; font-weight:600; transition:all .18s; }
     .btn-edit:hover { background:var(--sage-xl); }
     .edit-field { margin-bottom:16px; }
-    .edit-label { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:6px; font-weight:700; display:block; }
+    .edit-label { font-size:13px; color:var(--text-2); margin-bottom:6px; font-weight:600; display:block; }
     .edit-input, .edit-textarea, .edit-select { width:100%; padding:11px 14px; border:1px solid var(--border-strong); border-radius:var(--radius-sm); font-family:var(--sans); font-size:14px; background:#fafbfd; color:var(--text); transition:border-color .18s, box-shadow .18s, background .18s; }
     .edit-input::placeholder, .edit-textarea::placeholder { color:var(--muted); }
     .edit-textarea { min-height:80px; resize:vertical; line-height:1.6; }
@@ -286,7 +377,7 @@
     .dup-match:hover { box-shadow:var(--shadow); border-color:var(--border-strong); }
     .dup-match:active { transform:scale(.99); }
     .dup-match-top { padding:8px 14px; display:flex; align-items:center; gap:8px; color:#fff; }
-    .dup-match-cat { font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; font-weight:700; }
+    .dup-match-cat { font-size:12.5px; font-weight:600; }
     .dup-match-body { padding:12px 14px; }
     .dup-match-name { font-size:14px; font-weight:700; margin-bottom:4px; }
     .dup-match-sum { font-size:12.5px; color:var(--muted); line-height:1.5; margin-bottom:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
@@ -383,6 +474,7 @@
       <nav>
         <button class="nav-btn active staff-only" id="btn-nav-scan" onclick="showView('scanner')">+ Scan</button>
         <button class="nav-btn" id="btn-nav-lib" onclick="showView('library')">Library (<span id="lib-count">0</span>)</button>
+        <button class="nav-btn staff-only" id="btn-updates" onclick="toggleBanner()" aria-label="Show updates" aria-expanded="false" style="display:none">🔔 <span id="updates-count">0</span></button>
         <button class="nav-btn staff-only" id="btn-logout" onclick="doLogout()" title="Sign out">Sign out</button>
         <button class="nav-btn youth-only" id="btn-staff-login" onclick="goToLogin()" style="display:none">Staff sign in</button>
       </nav>
@@ -415,7 +507,7 @@
     <!-- SCANNER VIEW -->
     <div id="view-scanner" class="view">
       <div class="scan-title">Scan a Resource Flyer</div>
-      <p class="scan-sub">Take a photo or upload a flyer image. AI reads the first page — then add the flyer's remaining pages and save when you're done.</p>
+      <p class="scan-sub">Turn a paper flyer into a searchable resource for the whole team.</p>
 
       <div class="dropzone" id="dropzone"
            ondragover="event.preventDefault();this.classList.add('over')"
@@ -424,13 +516,36 @@
         <input type="file" id="file-input-camera"  accept="image/*" capture="environment" style="display:none" onchange="handleFileChange(event)" />
         <input type="file" id="file-input-library" accept="image/*" style="display:none" onchange="handleFileChange(event)" />
         <div id="dz-idle">
-          <div class="dz-icon">📷</div>
-          <div class="dz-title">Add a resource flyer</div>
-          <div class="dz-hint">JPG, PNG, HEIC — or drag & drop</div>
-          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px">
-            <button class="btn-primary" style="width:auto;padding:11px 22px" onclick="event.stopPropagation();document.getElementById('file-input-camera').click()">📷 Take Photo</button>
-            <button class="btn-dark"    style="width:auto;padding:11px 22px" onclick="event.stopPropagation();document.getElementById('file-input-library').click()">🖼 Photo Library</button>
+          <div class="viewfinder" aria-hidden="true">
+            <span class="vf tl"></span><span class="vf tr"></span><span class="vf bl"></span><span class="vf br"></span>
+            <svg class="vf-flyer" viewBox="0 0 88 112" xmlns="http://www.w3.org/2000/svg">
+              <rect x="0" y="0" width="88" height="112" rx="5" fill="#f4f6f8"/>
+              <path d="M5 0h78a5 5 0 0 1 5 5v19H0V5a5 5 0 0 1 5-5z" fill="#2a7c6f"/>
+              <rect x="10" y="8" width="44" height="5" rx="2.5" fill="#e6f7f4"/>
+              <rect x="10" y="15" width="28" height="3" rx="1.5" fill="#3db89f"/>
+              <rect x="10" y="32" width="68" height="4" rx="2" fill="#1c1f2b"/>
+              <rect x="10" y="41" width="60" height="3" rx="1.5" fill="#9aa3b2"/>
+              <rect x="10" y="47" width="64" height="3" rx="1.5" fill="#9aa3b2"/>
+              <rect x="10" y="53" width="46" height="3" rx="1.5" fill="#9aa3b2"/>
+              <rect x="10" y="63" width="32" height="26" rx="3" fill="#d97706" opacity=".85"/>
+              <rect x="47" y="64" width="31" height="3" rx="1.5" fill="#9aa3b2"/>
+              <rect x="47" y="70" width="26" height="3" rx="1.5" fill="#9aa3b2"/>
+              <rect x="47" y="76" width="29" height="3" rx="1.5" fill="#9aa3b2"/>
+              <rect x="10" y="97" width="40" height="5" rx="2.5" fill="#2a7c6f"/>
+            </svg>
+            <span class="vf-beam"></span>
           </div>
+          <div class="dz-title">Add a resource flyer</div>
+          <div class="dz-hint">JPG, PNG or HEIC<span class="dz-drag"> · or drag a file here</span></div>
+          <div class="dz-actions">
+            <button class="btn-primary" onclick="event.stopPropagation();document.getElementById('file-input-camera').click()">📷 Take Photo</button>
+            <button class="btn-dark" onclick="event.stopPropagation();document.getElementById('file-input-library').click()">🖼 Photo Library</button>
+          </div>
+          <ol class="scan-steps">
+            <li><span class="scan-step-n">1</span><div><div class="scan-step-h">Snap the first page</div><div class="scan-step-p">Lay it flat in good light with the whole flyer in the frame.</div></div></li>
+            <li><span class="scan-step-n">2</span><div><div class="scan-step-h">AI fills in the details</div><div class="scan-step-p">Name, phone, hours, who qualifies and dates. It also flags possible duplicates.</div></div></li>
+            <li><span class="scan-step-n">3</span><div><div class="scan-step-h">Add pages, then save</div><div class="scan-step-p">Add the other pages if it has them. Nothing is saved until you tap Save.</div></div></li>
+          </ol>
         </div>
         <div id="dz-scanning" style="display:none">
           <div class="spinner"></div>
@@ -456,6 +571,7 @@
       </div>
 
       <div id="recent-section" style="display:none">
+        <div class="needs" id="needs-panel" style="display:none"></div>
         <div class="recent-label">Recently Added by Team</div>
         <div class="recent-list" id="recent-list"></div>
       </div>
@@ -464,7 +580,10 @@
     <!-- LIBRARY VIEW -->
     <div id="view-library" class="view">
       <div class="lib-header">
-        <div class="lib-title">Resource Library</div>
+        <div>
+          <div class="lib-title">Resource Library</div>
+          <div class="lib-sub" id="lib-sub"></div>
+        </div>
         <button class="btn-dark staff-only" onclick="showView('scanner')">+ Add New</button>
       </div>
       <div class="search-wrap">
@@ -472,9 +591,15 @@
         <input class="search-input" type="text" id="search-input" placeholder="Search resources…" oninput="onSearch()" />
         <button class="search-clear" id="search-clear" onclick="clearSearch()">×</button>
       </div>
-      <div class="lib-recent" id="lib-recent" style="display:none">
-        <div class="lib-recent-title">Recently added</div>
-        <ul class="lib-recent-list" id="lib-recent-list"></ul>
+      <div class="lib-top">
+        <div class="lib-upcoming" id="lib-upcoming" style="display:none">
+          <div class="lib-recent-title">Coming up</div>
+          <ul class="upcoming-list" id="upcoming-list"></ul>
+        </div>
+        <div class="lib-recent" id="lib-recent" style="display:none">
+          <div class="lib-recent-title">Recently added</div>
+          <ul class="lib-recent-list" id="lib-recent-list"></ul>
+        </div>
       </div>
       <div id="library-empty" class="empty-state" style="display:none">
         <div class="empty-icon">📂</div>
@@ -768,46 +893,112 @@ async function uploadFlyerImage(jpegBlob) {
 }
 
 // ── NOTIFICATIONS ──
+// Banner rules: it slides in when there is something new or expiring, then slides away
+// after 8 seconds (touching or hovering keeps it open). Once closed or auto-hidden it stays
+// closed for the rest of the day unless a new item arrives. The 🔔 header button reopens it.
+const BANNER_AUTOHIDE_MS = 8000;
+let bannerItems = [];   // this session's updates: { key, color, text }
+let bannerTimer = null;
+let bannerPinned = false;
+
+function bannerSeenToday() {
+  try {
+    const s = JSON.parse(localStorage.getItem('rf_banner_seen') || 'null');
+    return (s && s.day === new Date().toDateString() && Array.isArray(s.keys)) ? new Set(s.keys) : new Set();
+  } catch(e) { return new Set(); }
+}
+function markBannerSeen() {
+  const seen = bannerSeenToday();
+  bannerItems.forEach(i => seen.add(i.key));
+  localStorage.setItem('rf_banner_seen', JSON.stringify({ day: new Date().toDateString(), keys: [...seen] }));
+}
+
 function checkNotifications() {
   const lastSeen = localStorage.getItem('rf_last_seen');
   const lastSeenDate = lastSeen ? new Date(lastSeen) : null;
-  const items = [];
 
   // New resources since last visit
+  const fresh = [];
   if (lastSeenDate) {
-    const newOnes = resources.filter(r => new Date(r.added_at) > lastSeenDate);
-    newOnes.forEach(r => {
+    resources.filter(r => new Date(r.added_at) > lastSeenDate).forEach(r => {
       const cat = CAT[r.category]||CAT.other;
-      items.push({ color: cat.color, text: `New ${cat.label} resource added: <strong>${esc(r.name)}</strong>` });
+      fresh.push({ key:'new:'+r.id, color: cat.color, text: `New ${cat.label} resource added: <strong>${esc(r.name)}</strong>` });
     });
   }
 
-  // Expiring soon
-  const today = new Date();
+  // Expiring soon (same day math as the date badges)
+  const today = new Date(); today.setHours(0,0,0,0);
+  const expiring = [];
   resources.forEach(r => {
     if (!r.expiry_date) return;
-    const exp = new Date(r.expiry_date);
-    const daysLeft = Math.ceil((exp - today) / 86400000);
+    const daysLeft = Math.round((parseDateLocal(r.expiry_date) - today) / 86400000);
     if (daysLeft >= 0 && daysLeft <= WARN_DAYS) {
-      const cat = CAT[r.category]||CAT.other;
-      items.push({ color: '#d97706', text: `⚠️ <strong>${esc(r.name)}</strong> expires in ${daysLeft} day${daysLeft===1?'':'s'}` });
+      const when = daysLeft===0 ? 'today' : daysLeft===1 ? 'tomorrow' : `in ${daysLeft} days`;
+      expiring.push({ key:'exp:'+r.id, color: '#d97706', text: `⚠️ <strong>${esc(r.name)}</strong> expires ${when}` });
     }
   });
 
-  if (items.length > 0) {
-    const container = document.getElementById('notif-items');
-    container.innerHTML = items.map(i =>
-      `<div class="notif-item"><div class="notif-dot" style="background:${i.color}"></div><span>${i.text}</span></div>`
-    ).join('');
-    document.getElementById('notif-banner').classList.add('show');
-  }
-
+  // Keep this session's "new" items so the 🔔 can show them again; refresh the expiring ones
+  const stillThere = new Set(resources.map(r => 'new:'+r.id));
+  const keptNew = bannerItems.filter(i => i.key.startsWith('new:') && stillThere.has(i.key));
+  const freshKeys = new Set(fresh.map(i => i.key));
+  bannerItems = [...fresh, ...keptNew.filter(i => !freshKeys.has(i.key)), ...expiring];   // newest first
   localStorage.setItem('rf_last_seen', new Date().toISOString());
+
+  renderBanner();
+  const seen = bannerSeenToday();
+  const hasUnseen = bannerItems.some(i => !seen.has(i.key));
+  if (hasUnseen && !document.getElementById('notif-banner').classList.contains('show')) openBanner(true);
 }
 
-function closeBanner() {
-  document.getElementById('notif-banner').classList.remove('show');
+function renderBanner() {
+  document.getElementById('notif-items').innerHTML = bannerItems.map(i =>
+    `<div class="notif-item"><div class="notif-dot" style="background:${i.color}"></div><span>${i.text}</span></div>`
+  ).join('');
+  const btn = document.getElementById('btn-updates');
+  if (btn) {
+    btn.style.display = bannerItems.length ? '' : 'none';
+    document.getElementById('updates-count').textContent = bannerItems.length;
+  }
+  if (!bannerItems.length) hideBanner(false);
 }
+
+// auto=true: slides away after 8 seconds. auto=false (opened with the 🔔): stays until closed.
+function openBanner(auto) {
+  if (!bannerItems.length) return;
+  document.getElementById('notif-banner').classList.add('show');
+  const btn = document.getElementById('btn-updates'); if (btn) btn.setAttribute('aria-expanded', 'true');
+  clearTimeout(bannerTimer); bannerTimer = null;
+  bannerPinned = !auto;
+  if (auto) bannerTimer = setTimeout(() => hideBanner(true), BANNER_AUTOHIDE_MS);
+}
+
+function hideBanner(markSeen) {
+  clearTimeout(bannerTimer); bannerTimer = null;
+  document.getElementById('notif-banner').classList.remove('show');
+  const btn = document.getElementById('btn-updates'); if (btn) btn.setAttribute('aria-expanded', 'false');
+  if (markSeen) markBannerSeen();
+}
+
+function closeBanner() { hideBanner(true); }   // the × button
+
+function toggleBanner() {
+  if (document.getElementById('notif-banner').classList.contains('show')) hideBanner(true);
+  else openBanner(false);
+}
+
+// Touching, focusing or hovering the banner keeps it open while someone is reading it
+(function initBannerPause() {
+  const b = document.getElementById('notif-banner');
+  if (!b) return;
+  const pause = () => { clearTimeout(bannerTimer); bannerTimer = null; };
+  b.addEventListener('pointerenter', e => { pause(); if (e.pointerType !== 'mouse') bannerPinned = true; });
+  b.addEventListener('focusin', () => { pause(); bannerPinned = true; });
+  b.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'mouse' && !bannerPinned && b.classList.contains('show'))
+      bannerTimer = setTimeout(() => hideBanner(true), 4000);
+  });
+})();
 
 // ── NAVIGATION ──
 function showViewRaw(name) {
@@ -1226,15 +1417,52 @@ function renderRecent() {
   list.innerHTML=resources.slice(0,4).map(r=>{
     const cat=CAT[r.category]||CAT.other;
     const exp=expiryStatus(r);
-    return `<div class="recent-card" onclick="openDetail(${r.id})">
+    return `<div class="recent-card" style="--cat:${cat.color}" onclick="openDetail(${r.id})">
       <div class="recent-dot" style="background:${cat.color}"></div>
       <div class="recent-info">
         <div class="recent-name">${esc(r.name)}</div>
-        <div class="recent-cat">${cat.icon} ${cat.label} · Added by ${esc(r.added_by||'Team')}</div>
+        <div class="recent-cat">${cat.icon} ${cat.label}${shortDate(r.added_at)?' · '+shortDate(r.added_at):''}</div>
       </div>
-      <span class="expiry-badge ${exp.cls}">${exp.label}</span>
+      ${exp.label==='No date'?'':`<span class="expiry-badge ${exp.cls}">${exp.label}</span>`}
     </div>`;
   }).join('');
+  renderNeeds();
+}
+
+// "Mon D" for an ISO timestamp; '' if missing or unreadable
+function shortDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleDateString('en-US',{month:'short',day:'numeric'}).replace(' ', '\u00a0');
+}
+
+// Resources with a missing or unknown category are grouped under "Other Resources"
+function catKey(r) { return CAT[r.category] ? r.category : 'other'; }
+
+// Scanner: the 3 categories with the fewest resources ("Other" excluded), so staff know what to look for
+function renderNeeds() {
+  const box = document.getElementById('needs-panel');
+  if (!box) return;
+  if (!resources.length) { box.style.display='none'; return; }
+  const counts = CATEGORIES.filter(c => c.id !== 'other')
+    .map(c => ({ cat:c, n: resources.filter(r => catKey(r) === c.id).length }))
+    .sort((a,b) => a.n - b.n)
+    .slice(0,3);
+  box.innerHTML = `<div class="needs-title">Flyers to look for</div>
+    <div class="needs-sub">These categories have the fewest resources. Grab their flyers when you see them.</div>
+    <div class="needs-list">${counts.map(({cat,n}) => n
+      ? `<button class="need-chip" style="--cat:${cat.color}" onclick="openCategory('${cat.id}')"><span class="need-ico">${cat.icon}</span>${cat.label} <span class="need-n">${n}</span></button>`
+      : `<span class="need-chip" style="--cat:${cat.color}"><span class="need-ico">${cat.icon}</span>${cat.label} <span class="need-n">none yet</span></span>`
+    ).join('')}</div>`;
+  box.style.display = '';
+}
+
+// Jump from the scanner to one category in the library, opened
+async function openCategory(catId) {
+  openGroups.add(catId);
+  await showView('library');
+  const el = document.getElementById('cat-group-'+catId);
+  if (el) el.scrollIntoView({ behavior:'smooth', block:'start' });
 }
 
 // ── LIBRARY ──
@@ -1257,6 +1485,8 @@ function clearSearch() {
 
 // The 5 newest uploads (resources is already sorted newest-first by added_at)
 function renderLibRecent() {
+  renderLibSummary();
+  renderUpcoming();
   const box=document.getElementById('lib-recent');
   const list=document.getElementById('lib-recent-list');
   if(resources.length===0){box.style.display='none';return;}
@@ -1270,6 +1500,42 @@ function renderLibRecent() {
   });
 }
 
+// "107 resources in 11 categories" under the library title
+function renderLibSummary() {
+  const el = document.getElementById('lib-sub');
+  if (!el) return;
+  const n = resources.length;
+  const cats = new Set(resources.map(catKey)).size;
+  el.textContent = n ? `${n} resource${n===1?'':'s'} in ${cats} categor${cats===1?'y':'ies'}` : '';
+}
+
+// Events that end in the next 21 days (dated, non-recurring), soonest first
+const UPCOMING_DAYS = 21;
+function renderUpcoming() {
+  const box = document.getElementById('lib-upcoming');
+  const list = document.getElementById('upcoming-list');
+  if (!box || !list) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const items = resources
+    .filter(r => r.expiry_date && !r.is_recurring)
+    .map(r => ({ r, d: parseDateLocal(r.expiry_date) }))
+    .map(x => ({ ...x, days: Math.round((x.d - today) / 86400000) }))
+    .filter(x => !isNaN(x.days) && x.days >= 0 && x.days <= UPCOMING_DAYS)
+    .sort((a,b) => a.days - b.days)
+    .slice(0,4);
+  if (!items.length) { box.style.display='none'; list.innerHTML=''; return; }
+  list.innerHTML = items.map(({r,d,days}) => {
+    const cat = CAT[catKey(r)];
+    const when = days===0 ? 'Ends today' : days===1 ? 'Ends tomorrow' : `Ends in ${days} days`;
+    return `<li data-id="${r.id}">
+      <span class="cal" style="--cat:${cat.color}"><span class="cal-m">${d.toLocaleDateString('en-US',{month:'short'}).toUpperCase()}</span><span class="cal-d">${d.getDate()}</span></span>
+      <span class="up-txt"><span class="up-name">${esc(r.name||'Untitled')}</span><span class="up-when"><span class="${days<=WARN_DAYS?'up-soon':''}">${when}</span>${r.date_display?' · '+esc(r.date_display):''}</span></span>
+    </li>`;
+  }).join('');
+  list.querySelectorAll('li[data-id]').forEach(el => el.addEventListener('click', () => openDetail(Number(el.dataset.id))));
+  box.style.display = '';
+}
+
 // Track which accordion groups are open
 const openGroups = new Set();
 
@@ -1277,7 +1543,10 @@ function toggleGroup(catId) {
   if (openGroups.has(catId)) openGroups.delete(catId);
   else openGroups.add(catId);
   const el = document.getElementById('cat-group-'+catId);
-  if (el) el.classList.toggle('open', openGroups.has(catId));
+  if (el) {
+    el.classList.toggle('open', openGroups.has(catId));
+    const h = el.querySelector('.cat-group-header'); if (h) h.setAttribute('aria-expanded', openGroups.has(catId));
+  }
 }
 
 function renderGrid() {
@@ -1287,6 +1556,7 @@ function renderGrid() {
   const emptySearch = document.getElementById('search-empty');
 
   let filtered = resources;
+  document.getElementById('view-library').classList.toggle('searching', !!searchQuery);
 
   // Apply search
   if (searchQuery) {
@@ -1319,16 +1589,16 @@ function renderGrid() {
 
   if (filtered.length === 0) { accordion.innerHTML = ''; return; }
 
-  const usedCats = CATEGORIES.filter(c => filtered.some(r=>r.category===c.id));
+  const usedCats = CATEGORIES.filter(c => filtered.some(r=>catKey(r)===c.id));
   accordion.innerHTML = usedCats.map(cat => {
-    const catResources = filtered.filter(r=>r.category===cat.id);
+    const catResources = filtered.filter(r=>catKey(r)===cat.id);
     const isOpen = openGroups.has(cat.id);
-    return `<div class="cat-group ${isOpen?'open':''}" id="cat-group-${cat.id}">
-      <div class="cat-group-header" onclick="toggleGroup('${cat.id}')">
+    return `<div class="cat-group ${isOpen?'open':''}" id="cat-group-${cat.id}" style="--cat:${cat.color}">
+      <div class="cat-group-header" role="button" tabindex="0" aria-expanded="${isOpen}" onclick="toggleGroup('${cat.id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleGroup('${cat.id}')}">
         <div class="cat-group-header-left">
           <div class="cat-group-icon" style="width:32px;height:32px;border-radius:8px;background:${cat.color};display:flex;align-items:center;justify-content:center;font-size:16px">${cat.icon}</div>
           <span class="cat-group-label">${cat.label}</span>
-          <span class="cat-group-count">(${catResources.length})</span>
+          <span class="cat-group-count">${catResources.length} resource${catResources.length===1?'':'s'}</span>
         </div>
         <span class="cat-group-chevron">▼</span>
       </div>
@@ -1372,7 +1642,7 @@ function renderCard(r) {
     </div>
     <div class="card-footer">
       <span class="card-footer-link">View Details →</span>
-      <span class="expiry-badge ${exp.cls}">${exp.label}</span>
+      ${exp.label==='No date'?'':`<span class="expiry-badge ${exp.cls}">${exp.label}</span>`}
     </div>
   </div>`;
 }
